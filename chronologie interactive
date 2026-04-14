@@ -1,0 +1,302 @@
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.wrap { padding: 1rem 0.5rem; max-width: 860px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center; }
+.filter-btn {
+  font-size: 12px; padding: 5px 12px; border-radius: 20px;
+  border: 0.5px solid var(--color-border-secondary);
+  background: var(--color-background-primary);
+  color: var(--color-text-secondary); cursor: pointer;
+  transition: all 0.15s;
+}
+.filter-btn.active {
+  background: var(--color-text-primary);
+  color: var(--color-background-primary);
+  border-color: var(--color-text-primary);
+}
+.search-input {
+  flex: 1; min-width: 180px; font-size: 13px;
+  padding: 5px 12px; border-radius: 20px;
+  border: 0.5px solid var(--color-border-secondary);
+  background: var(--color-background-secondary);
+  color: var(--color-text-primary);
+}
+.search-input::placeholder { color: var(--color-text-tertiary); }
+.era-block { margin-bottom: 2rem; }
+.era-title {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-text-tertiary);
+  padding: 0 0 0.5rem 52px;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  margin-bottom: 0.75rem;
+}
+.event-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 8px 8px 8px 0; cursor: pointer;
+  border-radius: 8px; transition: background 0.1s;
+  position: relative;
+}
+.event-row:hover { background: var(--color-background-secondary); }
+.date-col {
+  min-width: 120px; text-align: right;
+  font-size: 12px; font-weight: 500;
+  color: var(--color-text-secondary);
+  padding-top: 2px; flex-shrink: 0;
+}
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  margin-top: 5px; flex-shrink: 0;
+}
+.line-connector {
+  position: absolute; left: 131px; top: 18px; bottom: -8px;
+  width: 1px; background: var(--color-border-tertiary);
+  z-index: 0;
+}
+.event-row:last-child .line-connector { display: none; }
+.content-col { flex: 1; min-width: 0; }
+.event-title {
+  font-size: 14px; font-weight: 500;
+  color: var(--color-text-primary); line-height: 1.4;
+}
+.event-desc {
+  font-size: 12px; color: var(--color-text-secondary);
+  line-height: 1.5; margin-top: 2px;
+}
+.tag {
+  display: inline-block; font-size: 10px; padding: 2px 7px;
+  border-radius: 10px; margin-top: 4px; margin-right: 4px;
+}
+.star-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 14px; padding: 2px 6px; color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+.star-btn.starred { color: #E28C00; }
+.stats { font-size: 12px; color: var(--color-text-tertiary); margin-left: auto; padding-top: 2px; }
+.hidden { display: none !important; }
+.no-results { font-size: 14px; color: var(--color-text-tertiary); padding: 2rem; text-align: center; }
+
+.cat-france { background: #EAF3DE; color: #3B6D11; }
+.cat-monde { background: #E6F1FB; color: #185FA5; }
+.cat-guerre { background: #FCEBEB; color: #A32D2D; }
+.cat-politique { background: #FAEEDA; color: #854F0B; }
+.cat-eco { background: #EEEDFE; color: #534AB7; }
+.cat-ideologie { background: #FAECE7; color: #993C1D; }
+.cat-europe { background: #E1F5EE; color: #0F6E56; }
+
+.dot-france { background: #639922; }
+.dot-monde { background: #378ADD; }
+.dot-guerre { background: #E24B4A; }
+.dot-politique { background: #BA7517; }
+.dot-eco { background: #7F77DD; }
+.dot-ideologie { background: #D85A30; }
+.dot-europe { background: #1D9E75; }
+</style>
+
+<div class="wrap">
+<h2 class="sr-only">Chronologie interactive pour révision IEP – 1928 à 2021</h2>
+
+<div class="controls">
+  <input type="text" class="search-input" id="search" placeholder="Rechercher un événement, une date...">
+  <button class="filter-btn active" data-cat="all">Tout</button>
+  <button class="filter-btn" data-cat="france">France</button>
+  <button class="filter-btn" data-cat="guerre">Guerres</button>
+  <button class="filter-btn" data-cat="monde">Monde</button>
+  <button class="filter-btn" data-cat="europe">Europe</button>
+  <button class="filter-btn" data-cat="ideologie">Régimes</button>
+  <button class="filter-btn" data-cat="eco">Économie</button>
+  <button class="filter-btn starred-filter">★ À retenir</button>
+  <span class="stats" id="stats"></span>
+</div>
+
+<div id="timeline"></div>
+</div>
+
+<script>
+const EVENTS = [
+  {y:1928,d:"Août 1928",t:"Pacte Briand-Kellogg",desc:"Traité multilatéral condamnant la guerre comme outil de politique étrangère, sans prévoir de sanctions.",cat:"monde",key:true},
+  {y:1929,d:"24 oct. 1929",t:"Krach de Wall Street",desc:"Effondrement boursier qui déclenche la Grande Dépression mondiale.",cat:"eco",key:true},
+  {y:1930,d:"1930",t:"Hawley-Smoot Tariff",desc:"Hausse des droits de douane américains qui aggrave la crise mondiale par le repli protectionniste.",cat:"eco",key:false},
+  {y:1931,d:"1931",t:"Faillite de la Kredit Anstalt",desc:"Banque autrichienne dont la chute symbolise la propagation de la crise financière en Europe.",cat:"eco",key:false},
+  {y:1931,d:"1931",t:"Invasion de la Mandchourie",desc:"Le Japon envahit la Mandchourie ; la SDN ne réagit pas efficacement, révélant sa faiblesse.",cat:"monde",key:true},
+  {y:1933,d:"30 jan. 1933",t:"Hitler chancelier",desc:"Arrivée au pouvoir d'Adolf Hitler, début du IIIe Reich.",cat:"ideologie",key:true},
+  {y:1933,d:"1933",t:"Début du New Deal",desc:"Investiture de Roosevelt et lancement d'une politique interventionniste pour relancer l'économie américaine.",cat:"eco",key:true},
+  {y:1933,d:"1933",t:"Ouverture de Dachau",desc:"Premier camp de concentration nazi, destiné aux opposants politiques.",cat:"ideologie",key:true},
+  {y:1934,d:"6 fév. 1934",t:"Crise du 6 février",desc:"Manifestation violente des ligues d'extrême droite à Paris, chute du gouvernement Daladier.",cat:"france",key:true},
+  {y:1934,d:"29-30 juin 1934",t:"Nuit des Longs Couteaux",desc:"Élimination des opposants internes au nazisme (SA), consolidation du pouvoir d'Hitler.",cat:"ideologie",key:true},
+  {y:1935,d:"1935",t:"Lois de Nuremberg",desc:"Lois antisémites excluant les Juifs de la citoyenneté allemande.",cat:"ideologie",key:true},
+  {y:1935,d:"1935",t:"Invasion de l'Éthiopie",desc:"Mussolini envahit l'Éthiopie ; la SDN impose des sanctions inefficaces, révélant son impuissance.",cat:"monde",key:true},
+  {y:1936,d:"Mai-juin 1936",t:"Victoire du Front populaire",desc:"Coalition des gauches (SFIO, PCF, radicaux) remporte les élections législatives en France.",cat:"france",key:true},
+  {y:1936,d:"7-8 juin 1936",t:"Accords de Matignon",desc:"Réformes sociales historiques : hausse des salaires, semaine de 40h, congés payés.",cat:"france",key:true},
+  {y:1936,d:"Juillet 1936",t:"Guerre civile espagnole",desc:"Coup d'État de Franco contre la République ; conflit qui préfigure la Seconde Guerre mondiale.",cat:"guerre",key:true},
+  {y:1936,d:"1er nov. 1936",t:"Axe Rome-Berlin",desc:"Alliance entre Mussolini et Hitler, début de la solidarité entre fascismes européens.",cat:"ideologie",key:true},
+  {y:1937,d:"Déc. 1937",t:"Massacre de Nankin",desc:"Le Japon massacre des centaines de milliers de civils et prisonniers chinois.",cat:"guerre",key:true},
+  {y:1938,d:"12 mars 1938",t:"Anschluss",desc:"Annexion de l'Autriche par l'Allemagne, violation du traité de Versailles.",cat:"ideologie",key:true},
+  {y:1938,d:"Sept. 1938",t:"Accords de Munich",desc:"France et Royaume-Uni cèdent les Sudètes à Hitler pour éviter la guerre — politique d'apaisement.",cat:"monde",key:true},
+  {y:1938,d:"9-10 nov. 1938",t:"Nuit de Cristal",desc:"Pogrom organisé contre les Juifs en Allemagne : destructions, arrestations, meurtres.",cat:"ideologie",key:true},
+  {y:1939,d:"23 août 1939",t:"Pacte germano-soviétique",desc:"Accord de non-agression entre Hitler et Staline, qui libère Hitler pour attaquer la Pologne.",cat:"monde",key:true},
+  {y:1939,d:"1er sept. 1939",t:"Invasion de la Pologne",desc:"Début de la Seconde Guerre mondiale. France et Royaume-Uni déclarent la guerre le 3 septembre.",cat:"guerre",key:true},
+  {y:1940,d:"26 mai-4 juin 1940",t:"Dunkerque",desc:"Évacuation des troupes alliées encerclées — défaite mais aussi mythe fondateur pour les Britanniques.",cat:"guerre",key:false},
+  {y:1940,d:"22 juin 1940",t:"Armistice franco-allemand",desc:"Signature à Rethondes. La France est coupée en deux : zone occupée et zone libre.",cat:"france",key:true},
+  {y:1940,d:"9-10 juil. 1940",t:"Vote des pleins pouvoirs à Pétain",desc:"Fin de la IIIe République. Début du régime de Vichy.",cat:"france",key:true},
+  {y:1940,d:"3 oct. 1940",t:"Statut des Juifs",desc:"Première loi antisémite française, adoptée de son propre chef par le régime de Vichy.",cat:"france",key:true},
+  {y:1940,d:"24 oct. 1940",t:"Entrevue de Montoire",desc:"Pétain serre la main d'Hitler — le régime de Vichy s'engage dans la collaboration.",cat:"france",key:true},
+  {y:1941,d:"22 juin 1941",t:"Opération Barbarossa",desc:"Invasion de l'URSS par l'Allemagne, tournant majeur qui étend la guerre à l'Est.",cat:"guerre",key:true},
+  {y:1941,d:"7 déc. 1941",t:"Pearl Harbor",desc:"Attaque japonaise sur la base américaine. Les États-Unis entrent en guerre.",cat:"guerre",key:true},
+  {y:1942,d:"20 jan. 1942",t:"Conférence de Wannsee",desc:"Décision nazie d'organiser la « solution finale », l'extermination systématique des Juifs d'Europe.",cat:"ideologie",key:true},
+  {y:1942,d:"16-17 juil. 1942",t:"Rafle du Vel d'Hiv",desc:"Arrestation de 13 000 Juifs à Paris par la police française. Symbole de la collaboration.",cat:"france",key:true},
+  {y:1943,d:"Fév. 1943",t:"Victoire à Stalingrad",desc:"Capitulation de la 6e armée allemande — tournant décisif de la guerre à l'Est.",cat:"guerre",key:true},
+  {y:1943,d:"27 mai 1943",t:"Création du CNR",desc:"Jean Moulin unifie les mouvements de résistance français sous l'égide de De Gaulle.",cat:"france",key:true},
+  {y:1944,d:"6 juin 1944",t:"Débarquement en Normandie",desc:"Opération Overlord — ouverture du second front à l'Ouest, tournant de la libération de l'Europe.",cat:"guerre",key:true},
+  {y:1944,d:"15 mars 1944",t:"Programme du CNR",desc:"Plan de refondation démocratique et sociale de la France : Sécu, retraites, presse libre.",cat:"france",key:true},
+  {y:1944,d:"5 oct. 1944",t:"Droit de vote des femmes",desc:"Ordonnance accordant aux Françaises le droit de vote, pour la première fois.",cat:"france",key:true},
+  {y:1945,d:"4-11 fév. 1945",t:"Conférence de Yalta",desc:"Roosevelt, Churchill, Staline organisent l'après-guerre et amorcent le partage du monde.",cat:"monde",key:true},
+  {y:1945,d:"8 mai 1945",t:"Capitulation de l'Allemagne",desc:"Fin de la guerre en Europe. Victoire des Alliés.",cat:"guerre",key:true},
+  {y:1945,d:"6 et 9 août 1945",t:"Bombes atomiques sur le Japon",desc:"Hiroshima et Nagasaki. Entrée dans l'ère nucléaire. Capitulation japonaise le 2 septembre.",cat:"guerre",key:true},
+  {y:1945,d:"26 juin 1945",t:"Charte des Nations Unies",desc:"Création de l'ONU à San Francisco, nouvel ordre international fondé sur la coopération.",cat:"monde",key:true},
+  {y:1945,d:"Nov. 1945",t:"Procès de Nuremberg",desc:"Jugement des criminels nazis, fondement du droit pénal international.",cat:"monde",key:true},
+  {y:1946,d:"16 juin 1946",t:"Discours de Bayeux",desc:"De Gaulle critique la Constitution parlementaire et pose les bases de sa vision institutionnelle.",cat:"france",key:false},
+  {y:1946,d:"27 oct. 1946",t:"Constitution de la IVe République",desc:"Régime parlementaire à l'instabilité chronique : 25 gouvernements en 12 ans.",cat:"france",key:true},
+  {y:1947,d:"5 mars 1946",t:"Rideau de fer (Churchill)",desc:"Discours de Fulton dénonçant la division de l'Europe par l'URSS.",cat:"monde",key:true},
+  {y:1947,d:"1947",t:"Plan Marshall et doctrine Truman",desc:"L'aide américaine vise à reconstruire l'Europe occidentale et contenir le communisme (containment).",cat:"monde",key:true},
+  {y:1948,d:"1948-1949",t:"Blocus de Berlin",desc:"Première grande crise de la Guerre froide. Les Alliés ripostent par le pont aérien.",cat:"monde",key:true},
+  {y:1949,d:"1949",t:"OTAN et division de l'Allemagne",desc:"Création de l'Alliance atlantique. Naissance de la RFA et de la RDA.",cat:"monde",key:true},
+  {y:1949,d:"1er oct. 1949",t:"Proclamation de la RPC",desc:"Mao Zedong fonde la République populaire de Chine. La guerre froide s'étend à l'Asie.",cat:"monde",key:true},
+  {y:1950,d:"1950-1953",t:"Guerre de Corée",desc:"Conflit entre le Nord communiste et le Sud soutenu par les États-Unis, premier conflit armé de la Guerre froide.",cat:"guerre",key:true},
+  {y:1954,d:"7 mai 1954",t:"Dien Bien Phu",desc:"Défaite française en Indochine, fin de l'empire colonial en Asie.",cat:"france",key:true},
+  {y:1954,d:"1er nov. 1954",t:"Début de la guerre d'Algérie",desc:"« Toussaint rouge » — début de l'insurrection du FLN contre la France.",cat:"france",key:true},
+  {y:1955,d:"1955",t:"Conférence de Bandung",desc:"29 pays afro-asiatiques affirment le tiers-monde et la non-appartenance aux blocs.",cat:"monde",key:true},
+  {y:1955,d:"14 mai 1955",t:"Pacte de Varsovie",desc:"Alliance militaire soviétique, réponse à l'OTAN et à l'entrée de la RFA dans l'Alliance atlantique.",cat:"monde",key:true},
+  {y:1956,d:"1956",t:"Crise de Suez",desc:"France et Royaume-Uni doivent se retirer sous pression américaine et soviétique — fin des puissances coloniales.",cat:"monde",key:true},
+  {y:1957,d:"1957",t:"Traité de Rome",desc:"Création de la CEE (Marché commun), fondement de la construction européenne.",cat:"europe",key:true},
+  {y:1958,d:"13 mai 1958",t:"Crise d'Alger",desc:"Insurrection des partisans de l'Algérie française — appel au retour de De Gaulle.",cat:"france",key:true},
+  {y:1958,d:"28 sept. 1958",t:"Constitution de la Ve République",desc:"Nouveau régime présidentiel adopté par référendum — fin de l'instabilité de la IVe.",cat:"france",key:true},
+  {y:1961,d:"Août 1961",t:"Construction du mur de Berlin",desc:"L'URSS clôture Berlin-Est pour stopper l'exode — symbole de la Guerre froide.",cat:"monde",key:true},
+  {y:1961,d:"22 avr. 1961",t:"Putsch des généraux",desc:"Tentative de coup d'État contre De Gaulle par des officiers favorables à l'Algérie française.",cat:"france",key:false},
+  {y:1962,d:"14-28 oct. 1962",t:"Crise de Cuba",desc:"Affrontement nucléaire entre États-Unis et URSS, point culminant de la Guerre froide.",cat:"monde",key:true},
+  {y:1962,d:"18 mars 1962",t:"Accords d'Évian",desc:"Fin de la guerre d'Algérie, indépendance algérienne après 8 ans de guerre.",cat:"france",key:true},
+  {y:1962,d:"28 oct. 1962",t:"Élection du président au SU",desc:"Référendum instaurant l'élection du président de la République au suffrage universel direct.",cat:"france",key:true},
+  {y:1963,d:"22 jan. 1963",t:"Traité de l'Élysée",desc:"Réconciliation franco-allemande, pierre angulaire de la construction européenne.",cat:"france",key:true},
+  {y:1965,d:"1965",t:"Crise de la chaise vide",desc:"De Gaulle boycotte le Conseil européen pour s'opposer à la supranationalité.",cat:"europe",key:false},
+  {y:1966,d:"1966",t:"Retrait de l'OTAN",desc:"La France quitte le commandement intégré — affirmation d'une diplomatie d'indépendance.",cat:"france",key:true},
+  {y:1968,d:"Mai 1968",t:"Mai 68",desc:"Mouvement étudiant et grève générale. Crise sociale et culturelle majeure en France.",cat:"france",key:true},
+  {y:1968,d:"1968",t:"Printemps de Prague",desc:"Libéralisation en Tchécoslovaquie écrasée par les chars soviétiques — doctrine Brejnev.",cat:"monde",key:true},
+  {y:1971,d:"15 août 1971",t:"Fin de Bretton Woods",desc:"Nixon suspend la convertibilité du dollar en or — fin du système monétaire d'après-guerre.",cat:"eco",key:true},
+  {y:1973,d:"17 oct. 1973",t:"Premier choc pétrolier",desc:"L'OPEP quadruple le prix du pétrole après la guerre du Kippour — fin des Trente Glorieuses.",cat:"eco",key:true},
+  {y:1974,d:"Avr. 1974",t:"Révolution des Œillets",desc:"Chute de la dictature salazariste au Portugal — début de la démocratisation du sud de l'Europe.",cat:"monde",key:false},
+  {y:1975,d:"Nov. 1975",t:"Mort de Franco",desc:"Début de la transition démocratique en Espagne.",cat:"monde",key:false},
+  {y:1975,d:"1975",t:"Accords d'Helsinki",desc:"Apogée de la détente : reconnaissance des frontières, droits de l'homme, coopération Est-Ouest.",cat:"monde",key:true},
+  {y:1979,d:"1979",t:"Second choc pétrolier",desc:"Crise liée à la révolution iranienne, aggravation de la stagflation mondiale.",cat:"eco",key:false},
+  {y:1979,d:"1979",t:"Intervention soviétique en Afghanistan",desc:"Fin de la détente. L'URSS s'embourbe dans un conflit qui annonce son déclin.",cat:"monde",key:true},
+  {y:1981,d:"10 mai 1981",t:"Élection de Mitterrand",desc:"Première alternance politique sous la Ve République.",cat:"france",key:true},
+  {y:1981,d:"10 oct. 1981",t:"Abolition de la peine de mort",desc:"Loi portée par Robert Badinter, symbole du tournant progressiste.",cat:"france",key:true},
+  {y:1983,d:"1983",t:"Tournant de la rigueur",desc:"Mitterrand abandonne la politique de relance keynésienne — ancrage dans l'orthodoxie européenne.",cat:"france",key:true},
+  {y:1985,d:"1985",t:"Gorbatchev au pouvoir",desc:"Réformes de la perestroïka et de la glasnost — début du dégel soviétique.",cat:"monde",key:true},
+  {y:1989,d:"9 nov. 1989",t:"Chute du mur de Berlin",desc:"Symbole de la fin de la Guerre froide et de l'effondrement du bloc soviétique.",cat:"monde",key:true},
+  {y:1989,d:"4 juin 1989",t:"Tian'anmen",desc:"Répression du mouvement démocratique par le régime chinois — la Chine choisit une autre voie.",cat:"monde",key:true},
+  {y:1990,d:"3 oct. 1990",t:"Réunification allemande",desc:"La RDA intègre la RFA — événement géopolitique majeur pour l'Europe.",cat:"europe",key:true},
+  {y:1991,d:"Déc. 1991",t:"Dissolution de l'URSS",desc:"Fin du bloc soviétique, Boris Eltsine fonde la CEI. Fin de la Guerre froide.",cat:"monde",key:true},
+  {y:1992,d:"7 fév. 1992",t:"Traité de Maastricht",desc:"Création de l'Union européenne, projet de monnaie unique, citoyenneté européenne.",cat:"europe",key:true},
+  {y:1994,d:"Avr.-juil. 1994",t:"Génocide au Rwanda",desc:"Massacre de 800 000 Tutsi en 100 jours — échec de la communauté internationale.",cat:"monde",key:true},
+  {y:1995,d:"26 mars 1995",t:"Accords de Schengen",desc:"Libre circulation des personnes dans l'espace européen.",cat:"europe",key:true},
+  {y:1999,d:"1999",t:"Création de l'euro",desc:"Monnaie unique européenne, mise en circulation physique le 1er janvier 2002.",cat:"europe",key:true},
+  {y:2001,d:"11 sept. 2001",t:"Attentats du 11-Septembre",desc:"Al-Qaïda attaque les États-Unis — recomposition géopolitique mondiale, guerre au terrorisme.",cat:"monde",key:true},
+  {y:2002,d:"1er jan. 2002",t:"Mise en circulation de l'euro",desc:"12 pays adoptent la monnaie unique. Étape majeure de l'intégration européenne.",cat:"europe",key:true},
+  {y:2004,d:"1er mai 2004",t:"Élargissement de l'UE",desc:"10 nouveaux États membres, dont les pays d'Europe centrale — l'Europe réunifiée.",cat:"europe",key:true},
+  {y:2004,d:"15 mars 2004",t:"Loi sur la laïcité",desc:"Interdiction des signes religieux ostensibles à l'école publique.",cat:"france",key:true},
+  {y:2005,d:"2004-2005",t:"Échec du traité constitutionnel",desc:"Rejet par référendum en France et aux Pays-Bas — crise de la construction européenne.",cat:"europe",key:true},
+  {y:2008,d:"2008",t:"Réforme constitutionnelle",desc:"Sarkozy renforce le Parlement, crée les QPC (questions prioritaires de constitutionnalité).",cat:"france",key:false},
+  {y:2013,d:"2013",t:"Loi sur le mariage pour tous",desc:"Portée par Christiane Taubira — extension du mariage et de l'adoption aux couples homosexuels.",cat:"france",key:true},
+  {y:2016,d:"23 juin 2016",t:"Brexit",desc:"Le Royaume-Uni vote pour quitter l'Union européenne — crise existentielle pour le projet européen.",cat:"europe",key:true},
+  {y:2018,d:"2018-2019",t:"Mouvement des Gilets jaunes",desc:"Contestation sociale inédite contre les inégalités et la politique fiscale — crise politique majeure.",cat:"france",key:true},
+];
+
+let starred = new Set();
+let activeFilter = 'all';
+let starredOnly = false;
+
+const ERAS = [
+  {label:"Années 1920-1930 — Crises et montée des totalitarismes", min:1928, max:1938},
+  {label:"1939-1945 — La Seconde Guerre mondiale", min:1939, max:1945},
+  {label:"1945-1962 — Reconstruction, Guerre froide, décolonisation", min:1945, max:1962},
+  {label:"1963-1979 — Prospérité, contestation, crises", min:1963, max:1979},
+  {label:"1980-1991 — Fin de la Guerre froide", min:1980, max:1991},
+  {label:"1992-2021 — Mondialisation et construction européenne", min:1992, max:2021},
+];
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const tl = document.getElementById('timeline');
+  let total = 0;
+
+  tl.innerHTML = ERAS.map(era => {
+    let events = EVENTS.filter(e => e.y >= era.min && e.y <= era.max);
+    if (activeFilter !== 'all') events = events.filter(e => e.cat === activeFilter);
+    if (starredOnly) events = events.filter(e => starred.has(e.t));
+    if (q) events = events.filter(e =>
+      e.t.toLowerCase().includes(q) ||
+      e.desc.toLowerCase().includes(q) ||
+      e.d.toLowerCase().includes(q)
+    );
+    if (!events.length) return '';
+    total += events.length;
+    return `<div class="era-block">
+      <div class="era-title">${era.label}</div>
+      ${events.map((e,i) => `
+        <div class="event-row" style="position:relative">
+          ${i < events.length-1 ? '<div class="line-connector"></div>' : ''}
+          <div class="date-col">${e.d}</div>
+          <div class="dot dot-${e.cat}" style="margin-top:5px;z-index:1"></div>
+          <div class="content-col">
+            <div class="event-title">${e.t}${e.key ? ' <span style="font-size:11px;color:#E28C00">★</span>' : ''}</div>
+            <div class="event-desc">${e.desc}</div>
+            <span class="tag cat-${e.cat}">${CAT_LABELS[e.cat]}</span>
+          </div>
+          <button class="star-btn${starred.has(e.t)?' starred':''}" onclick="toggleStar('${e.t.replace(/'/g,"\\'")}',event)" title="Marquer à retenir">${starred.has(e.t)?'★':'☆'}</button>
+        </div>
+      `).join('')}
+    </div>`;
+  }).join('');
+
+  if (!tl.innerHTML.trim()) {
+    tl.innerHTML = '<div class="no-results">Aucun événement trouvé.</div>';
+  }
+  document.getElementById('stats').textContent = `${total} événement${total>1?'s':''}`;
+}
+
+const CAT_LABELS = {
+  france:'France',monde:'Monde',guerre:'Guerre',
+  politique:'Politique',eco:'Économie',ideologie:'Régimes',europe:'Europe'
+};
+
+function toggleStar(title, e) {
+  e.stopPropagation();
+  if (starred.has(title)) starred.delete(title); else starred.add(title);
+  render();
+}
+
+document.querySelectorAll('.filter-btn[data-cat]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    starredOnly = false;
+    document.querySelector('.starred-filter').classList.remove('active');
+    document.querySelectorAll('.filter-btn[data-cat]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.cat;
+    render();
+  });
+});
+
+document.querySelector('.starred-filter').addEventListener('click', function() {
+  starredOnly = !starredOnly;
+  this.classList.toggle('active', starredOnly);
+  if (starredOnly) {
+    document.querySelectorAll('.filter-btn[data-cat]').forEach(b => b.classList.remove('active'));
+    activeFilter = 'all';
+  }
+  render();
+});
+
+document.getElementById('search').addEventListener('input', render);
+render();
+</script>
